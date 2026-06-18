@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>System Health Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body { font-family: Arial, sans-serif; background: #f4f4f4; margin: 0; padding: 20px; }
+    h1 { text-align: center; color: #333; }
+    .cards { display: flex; gap: 20px; justify-content: center; margin: 20px 0; }
+    .card { background: white; border-radius: 10px; padding: 20px 30px; text-align: center; min-width: 150px; }
+    .card h2 { margin: 0; font-size: 36px; color: #378ADD; }
+    .card p { margin: 5px 0 0; color: #888; font-size: 14px; }
+    .chart-box { background: white; border-radius: 10px; padding: 20px; max-width: 800px; margin: 0 auto; }
+  </style>
+</head>
+<body>
+  <h1>System Health Dashboard</h1>
+
+  <div class="cards">
+    <div class="card"><h2 id="cpu">-</h2><p>CPU %</p></div>
+    <div class="card"><h2 id="ram">-</h2><p>RAM %</p></div>
+    <div class="card"><h2 id="disk">-</h2><p>Disk %</p></div>
+  </div>
+
+  <div class="chart-box">
+    <canvas id="myChart"></canvas>
+  </div>
+
+  <script>
+    const ctx = document.getElementById('myChart').getContext('2d');
+    const chart = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: [],
+        datasets: [
+          { label: 'CPU %',  data: [], borderColor: '#378ADD', fill: false },
+          { label: 'RAM %',  data: [], borderColor: '#1D9E75', fill: false },
+          { label: 'Disk %', data: [], borderColor: '#D85A30', fill: false }
+        ]
+      },
+      options: { responsive: true, scales: { y: { min: 0, max: 100 } } }
+    });
+
+    async function updateLive() {
+      const res  = await fetch('/api/live');
+      const data = await res.json();
+      document.getElementById('cpu').textContent  = data.cpu.toFixed(1)  + '%';
+      document.getElementById('ram').textContent  = data.ram.toFixed(1)  + '%';
+      document.getElementById('disk').textContent = data.disk.toFixed(1) + '%';
+    }
+
+    async function loadHistory() {
+      const res  = await fetch('/api/history');
+      const rows = await res.json();
+      chart.data.labels = rows.map(r => r.time.slice(11, 16));
+      chart.data.datasets[0].data = rows.map(r => r.cpu);
+      chart.data.datasets[1].data = rows.map(r => r.ram);
+      chart.data.datasets[2].data = rows.map(r => r.disk);
+      chart.update();
+    }
+
+    updateLive();
+    loadHistory();
+    setInterval(updateLive, 5000);
+    setInterval(loadHistory, 60000);
+  </script>
+</body>
+</html>
